@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+.pytest_cache/
+.mypy_cache/
+dashboard/node_modules/
+dashboard/dist/
+results/dashboard_runs/
+demo_video/generated/
+demo_video/output/
+recordings/
+*.zip

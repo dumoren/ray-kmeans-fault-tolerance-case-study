@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "alive": true,
+      "ip": "10.20.143.169",
+      "node_id": "3dbf62e3cc49157521900ffc98fb2686e7f7098943c3e6a0d4bd996c",
+      "resources": {
+        "CPU": 4.0,
+        "node:10.20.143.169": 1.0,
+        "node:__internal_head__": 1.0
+      }
+    }
+  ],
+  "ray_version": "2.56.1",
+  "recorded_at": "2026-08-04T02:06:14.985583-02:30",
+  "records": [
+    {
+      "final_inertia": 14133.622769149662,
+      "points": 10000,
+      "ray_median_seconds": 0.11567030003061518,
+      "ray_seconds": [
+        0.21454250009264797,
+        0.016798099968582392
+      ],
+      "sequential_median_seconds": 0.003327550017274916,
+      "sequential_seconds": [
+        0.0038730000378564,
+        0.0027820999966934323
+      ],
+      "shards": 4,
+      "speedup": 0.028767540296810785,
+      "task_locations": {
+        "10.20.143.169": 8
+      }
+    },
+    {
+      "final_inertia": 57706.51283655096,
+      "points": 40000,
+      "ray_median_seconds": 0.02424919995246455,
+      "ray_seconds": [
+        0.022205499932169914,
+        0.026292899972759187
+      ],
+      "sequential_median_seconds": 0.01220774999819696,
+      "sequential_seconds": [
+        0.011823799926787615,
+        0.012591700069606304
+      ],
+      "shards": 4,
+      "speedup": 0.5034289800128533,
+      "task_locations": {
+        "10.20.143.169": 8
+      }
+    }
+  ],
+  "repetitions": 2,
+  "warmups": 0
+}

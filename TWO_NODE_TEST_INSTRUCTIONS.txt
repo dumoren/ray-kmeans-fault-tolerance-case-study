@@ -1,0 +1,458 @@
+DISTRIBUTED K-MEANS WITH RAY
+TWO-NODE TEST, FAILURE DEMONSTRATION, AND FINAL BENCHMARK
+======================================================================
+
+Follow these phases in order.
+
+Commands assume these hotspot addresses:
+
+  Mac head:       172.20.10.5
+  Windows worker: 172.20.10.2
+
+If either address has changed, replace it everywhere below.
+Paste commands exactly. Do not include Markdown brackets or parentheses.
+
+
+PHASE 0: PREPARE BOTH LAPTOPS
+======================================================================
+
+MAC
+---
+
+Open a terminal:
+
+  cd "$HOME/Downloads/ray_kmeans_case_study"
+  source .venv/bin/activate
+
+Confirm the Mac address:
+
+  ipconfig getifaddr en0
+
+Expected:
+
+  172.20.10.5
+
+If it prints nothing:
+
+  ifconfig | grep 'inet 172\.20\.10\.'
+
+Check available storage:
+
+  df -h /
+
+Ideally, have at least 20 GB available. The tests may still work with less,
+but Ray may display object-spilling warnings.
+
+Prevent the Mac from sleeping. Open a second terminal and leave this running:
+
+  caffeinate -dimsu
+
+
+WINDOWS
+-------
+
+Open PowerShell:
+
+  Set-Location "C:\Users\derek\Documents\distributed programming with ray\ray_kmeans_case_study"
+
+Confirm the Windows address:
+
+  Get-NetIPAddress -AddressFamily IPv4 |
+      Where-Object { $_.IPAddress -like "172.20.10.*" } |
+      Select-Object InterfaceAlias, IPAddress
+
+Expected Wi-Fi address:
+
+  172.20.10.2
+
+Confirm the environment:
+
+  .\.venv\Scripts\python.exe -c "import sys, ray, numpy; print(sys.version); print('Ray', ray.__version__); print('NumPy', numpy.__version__)"
+
+Expected versions:
+
+  Python 3.12.10
+  Ray 2.56.1
+  NumPy 2.5.1
+
+Keep both laptops plugged into power and disable Windows sleep.
+
+
+PHASE 1: NETWORK AND FIREWALL CHECK
+======================================================================
+
+WINDOWS ADMINISTRATOR POWERSHELL
+-------------------------------
+
+Open PowerShell as Administrator:
+
+  Set-Location "C:\Users\derek\Documents\distributed programming with ray\ray_kmeans_case_study"
+  .\scripts\configure_firewall.ps1 -MacIp "172.20.10.5"
+
+Expected:
+
+  Allowed Ray TCP traffic from 172.20.10.5 on Private networks.
+
+Test Windows-to-Mac connectivity:
+
+  ping 172.20.10.5
+
+
+MAC
+---
+
+Test Mac-to-Windows connectivity:
+
+  ping -c 4 172.20.10.2
+
+Both directions should receive replies. Stop and report the output if either
+direction fails.
+
+
+PHASE 2: START THE RAY CLUSTER
+======================================================================
+
+Always start the Mac head first.
+
+MAC
+---
+
+  cd "$HOME/Downloads/ray_kmeans_case_study"
+  source .venv/bin/activate
+  bash scripts/start_head.sh 172.20.10.5
+
+Wait for:
+
+  HEAD READY at 172.20.10.5:6379
+
+
+WINDOWS
+-------
+
+Use a normal PowerShell:
+
+  Set-Location "C:\Users\derek\Documents\distributed programming with ray\ray_kmeans_case_study"
+  .\scripts\start_worker.ps1 -HeadIp "172.20.10.5" -NodeIp "172.20.10.2"
+
+Wait for:
+
+  WORKER READY at 172.20.10.2
+
+Do not close this PowerShell.
+
+
+MAC CLUSTER VERIFICATION
+------------------------
+
+  cd "$HOME/Downloads/ray_kmeans_case_study"
+  source .venv/bin/activate
+  python fallback/cluster_check.py
+
+Required output:
+
+  Active nodes (2)
+  Task placement: ...
+  PASS: both nodes are active and execute tasks.
+
+The placement dictionary must contain both addresses:
+
+  172.20.10.5
+  172.20.10.2
+
+Do not continue if it reports anything other than exactly two active nodes.
+
+
+PHASE 3: HEALTHY TWO-NODE K-MEANS TEST
+======================================================================
+
+Run on the Mac:
+
+  bash scripts/run_healthy.sh
+
+The program will:
+
+  1. Generate 400,000 deterministic points.
+  2. Run sequential NumPy k-means.
+  3. Run distributed Ray k-means.
+  4. Compare the final centroids and inertia.
+  5. Confirm that both laptops executed tasks.
+  6. Save results and a cluster plot.
+
+Required ending:
+
+  PASS: healthy Ray k-means completed with correct centroids.
+
+The Task locations line must contain both laptop addresses.
+
+Created files:
+
+  results/healthy_latest.json
+  results/healthy_clusters.png
+
+If the program says one node did not execute a task, rerun with:
+
+  bash scripts/run_healthy.sh --task-delay 0.5
+
+
+PHASE 4: FIRST WORKER-FAILURE RECOVERY TEST
+======================================================================
+
+The cluster must be restarted cleanly before every failure trial.
+
+
+4A. STOP THE WORKER CLEANLY
+---------------------------
+
+On Windows:
+
+  .\scripts\stop_worker.ps1
+
+
+4B. RESTART THE HEAD
+--------------------
+
+On the Mac:
+
+  bash scripts/start_head.sh 172.20.10.5
+
+Wait for HEAD READY.
+
+
+4C. REJOIN THE WORKER
+---------------------
+
+On Windows:
+
+  .\scripts\start_worker.ps1 -HeadIp "172.20.10.5" -NodeIp "172.20.10.2"
+
+Wait for WORKER READY.
+
+
+4D. CONFIRM TWO NODES
+---------------------
+
+On the Mac:
+
+  python fallback/cluster_check.py
+
+Do not continue unless it prints PASS.
+
+
+4E. START FAILURE-MODE K-MEANS
+------------------------------
+
+On the Mac:
+
+  bash scripts/run_failure.sh --failure-delay 20 --timeout 240
+
+The program completes the first k-means iteration normally. It then pins eight
+delayed tasks to Windows and prints:
+
+  FAILURE PHASE READY
+  8 retryable k-means partitions are running on 172.20.10.2.
+
+Do not kill the worker before this message appears.
+
+
+4F. KILL THE WINDOWS WORKER
+---------------------------
+
+Immediately switch to Windows and run:
+
+  .\scripts\kill_worker.ps1
+
+Expected:
+
+  Raylet killed. Leave the Mac failure demo running.
+
+
+4G. CONFIRM THE KILL ON THE MAC
+-------------------------------
+
+Return to the Mac and press Enter at:
+
+  Press Enter AFTER the Windows raylet has been killed...
+
+Ray may take one to two minutes to detect the missing worker, retry the tasks,
+and finish k-means.
+
+Required ending:
+
+  Failed-iteration completions: {'172.20.10.5': 8}
+  PASS: k-means converged after the Windows worker failed.
+
+The failure completion locations must contain only the Mac address.
+
+If tasks finish on Windows before it is killed, restart everything and use:
+
+  bash scripts/run_failure.sh --failure-delay 30 --timeout 300
+
+
+PHASE 5: REPEAT THE RECOVERY TRIALS
+======================================================================
+
+Complete at least three consecutive successful k-means recovery trials.
+
+For each trial:
+
+MAC:
+
+  bash scripts/start_head.sh 172.20.10.5
+
+WINDOWS:
+
+  .\scripts\start_worker.ps1 -HeadIp "172.20.10.5" -NodeIp "172.20.10.2"
+
+MAC VERIFICATION:
+
+  python fallback/cluster_check.py
+
+MAC FAILURE TEST:
+
+  bash scripts/run_failure.sh --failure-delay 20 --timeout 240
+
+At FAILURE PHASE READY, kill the Windows worker:
+
+  .\scripts\kill_worker.ps1
+
+Then press Enter on the Mac.
+
+Repeat until three consecutive runs print:
+
+  PASS: k-means converged after the Windows worker failed.
+
+Timestamped results are stored as:
+
+  results/failure_YYYYMMDD_HHMMSS.json
+
+Record the recovery wait time from every run.
+
+
+PHASE 6: RETRIES-DISABLED COMPARISON
+======================================================================
+
+Restart the cluster cleanly.
+
+MAC:
+
+  bash scripts/start_head.sh 172.20.10.5
+
+WINDOWS:
+
+  .\scripts\start_worker.ps1 -HeadIp "172.20.10.5" -NodeIp "172.20.10.2"
+
+MAC VERIFICATION:
+
+  python fallback/cluster_check.py
+
+Then run on the Mac:
+
+  python kmeans_demo.py failure \
+    --max-retries 0 \
+    --expect-task-failure \
+    --failure-delay 20 \
+    --timeout 180
+
+At FAILURE PHASE READY, kill the Windows worker:
+
+  .\scripts\kill_worker.ps1
+
+Press Enter on the Mac.
+
+Required ending:
+
+  EXPECTED FAILURE: ...
+  PASS: disabling task retries caused the worker loss to fail the run.
+
+Created file:
+
+  results/failure_disabled_latest.json
+
+
+PHASE 7: FINAL BENCHMARK
+======================================================================
+
+Restart the entire cluster again.
+
+MAC:
+
+  bash scripts/start_head.sh 172.20.10.5
+
+WINDOWS:
+
+  .\scripts\start_worker.ps1 -HeadIp "172.20.10.5" -NodeIp "172.20.10.2"
+
+MAC VERIFICATION:
+
+  python fallback/cluster_check.py
+
+Run the benchmark on the Mac:
+
+  python kmeans_demo.py benchmark \
+    --sizes 50000,200000,800000 \
+    --shards 20 \
+    --iterations 8 \
+    --warmups 1 \
+    --repetitions 5 \
+    --timeout 240
+
+This performs one warm-up and five measurements for every dataset size. Cluster
+startup and dataset generation are excluded from the k-means timings.
+
+Do not worry if Ray is slower. Scheduling, synchronization, and network
+overhead are valid performance results.
+
+Required ending:
+
+  PASS: benchmark completed and all Ray results matched the baseline.
+
+Created files:
+
+  results/benchmark_latest.json
+  results/benchmark_runtime.png
+
+If 800,000 points causes a memory or disk error, run:
+
+  python kmeans_demo.py benchmark \
+    --sizes 50000,150000,400000 \
+    --shards 20 \
+    --iterations 8 \
+    --warmups 1 \
+    --repetitions 5 \
+    --timeout 240
+
+
+PHASE 8: PACKAGE THE RESULTS
+======================================================================
+
+On the Mac:
+
+  cd "$HOME/Downloads/ray_kmeans_case_study"
+  zip -r ray_kmeans_final_results.zip results
+
+Important files:
+
+  healthy_latest.json
+  healthy_clusters.png
+  all timestamped failure_*.json files
+  failure_latest.json
+  failure_disabled_latest.json
+  failure_clusters.png
+  benchmark_latest.json
+  benchmark_runtime.png
+
+Transfer ray_kmeans_final_results.zip back to Windows.
+
+
+WHEN SOMETHING FAILS
+======================================================================
+
+Send the following information:
+
+  1. The phase being run.
+  2. The exact command.
+  3. The complete error, beginning about 20 lines before the failure.
+  4. Whether the Mac head and Windows worker terminals are still running.
+
+Do not repeatedly restart random components. Preserve the output so the cause
+can be identified first.

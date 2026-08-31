@@ -1,0 +1,106 @@
+{
+  "configuration": {
+    "cluster_std": 0.85,
+    "clusters": 4,
+    "dimensions": 2,
+    "max_iterations": 6,
+    "points": 40000,
+    "seed": 7400,
+    "shards": 4,
+    "tolerance": 0.0001
+  },
+  "correctness": {
+    "max_absolute_centroid_error": 0.0,
+    "relative_inertia_error": 0.0
+  },
+  "ray": {
+    "centroids": [
+      [
+        5.995378423176136,
+        5.997305562842572
+      ],
+      [
+        5.991121091294464,
+        -6.000617774175586
+      ],
+      [
+        -6.01644567811049,
+        -5.99222606491503
+      ],
+      [
+        -5.987655284594974,
+        5.990769763561135
+      ]
+    ],
+    "converged": true,
+    "elapsed_seconds": 0.20242049999069422,
+    "failure_completion_locations": null,
+    "failure_iteration": null,
+    "failure_wait_seconds": null,
+    "failure_worker_ip": null,
+    "final_attempts": null,
+    "final_inertia": 57706.51283655096,
+    "implementation": "ray",
+    "inertia_history": [
+      67400.37594084843,
+      57706.51283655096
+    ],
+    "iterations": 2,
+    "node_inventory": [
+      {
+        "alive": true,
+        "ip": "10.20.143.169",
+        "node_id": "35b5385b4c91adaa7d8a2405de5dcb0b71922973e989ba9d8f882b57",
+        "resources": {
+          "CPU": 4.0,
+          "node:10.20.143.169": 1.0,
+          "node:__internal_head__": 1.0
+        }
+      }
+    ],
+    "shift_history": [
+      0.8930870847697553,
+      0.0
+    ],
+    "task_locations": {
+      "10.20.143.169": 8
+    }
+  },
+  "recorded_at": "2026-08-04T02:05:52.009796-02:30",
+  "sequential": {
+    "centroids": [
+      [
+        5.995378423176136,
+        5.997305562842572
+      ],
+      [
+        5.991121091294464,
+        -6.000617774175586
+      ],
+      [
+        -6.01644567811049,
+        -5.99222606491503
+      ],
+      [
+        -5.987655284594974,
+        5.990769763561135
+      ]
+    ],
+    "converged": true,
+    "elapsed_seconds": 0.017090599983930588,
+    "final_inertia": 57706.51283655096,
+    "implementation": "sequential",
+    "inertia_history": [
+      67400.37594084843,
+      57706.51283655096
+    ],
+    "iterations": 2,
+    "shift_history": [
+      0.8930870847697553,
+      0.0
+    ],
+    "task_locations": {
+      "sequential": 8
+    }
+  }
+}
